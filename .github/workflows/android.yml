@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'PrismPop-Prototype-0.2.02.zip'
+      - 'PrismPop-Prototype-0.02.3.zip'
       - '.github/workflows/android.yml'
 
 permissions:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Test and Build Prism Pop
+    name: Test and Build Prism Pop v0.02.3
     runs-on: ubuntu-latest
 
     steps:
@@ -21,10 +21,10 @@ jobs:
 
       - name: Extract project ZIP
         run: |
-          unzip -q PrismPop-Prototype-0.2.02.zip -d extracted
+          unzip -q PrismPop-Prototype-0.02.3.zip -d extracted
           test -f extracted/PrismPop_Prototype/settings.gradle.kts
-          test -f extracted/PrismPop_Prototype/app/src/main/java/com/prismpop/game/game/Match3Engine.kt
-          test -f extracted/PrismPop_Prototype/app/src/main/java/com/prismpop/game/LauncherIconController.kt
+          test -f extracted/PrismPop_Prototype/app/src/main/java/com/prismpop/game/audio/BackgroundMusicController.kt
+          test -s extracted/PrismPop_Prototype/app/src/main/res/raw/prism_pop_theme.ogg
           echo "PROJECT_DIR=$GITHUB_WORKSPACE/extracted/PrismPop_Prototype" >> "$GITHUB_ENV"
           ls -la extracted/PrismPop_Prototype
 
@@ -68,13 +68,13 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Run match-3 engine tests and build APK
+      - name: Run tests and build APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Prism-Pop-Debug-APK-v0.2.02
+          name: Prism-Pop-Debug-APK-v0.02.3
           path: extracted/PrismPop_Prototype/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
