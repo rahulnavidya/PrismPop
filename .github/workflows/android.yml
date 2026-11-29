@@ -1,11 +1,10 @@
-
 name: Build Prism Pop Android APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'PrismPop-Prototype-0.1.zip'
+      - 'PrismPop-Prototype-0.2.0.zip'
       - '.github/workflows/android.yml'
 
 permissions:
@@ -22,8 +21,9 @@ jobs:
 
       - name: Extract project ZIP
         run: |
-          unzip -q PrismPop-Prototype-0.1.zip -d extracted
-          echo "PROJECT_DIR=$GITHUB_WORKSPACE/extracted/PrismPop_Prototype" >> $GITHUB_ENV
+          unzip -q PrismPop-Prototype-0.2.0.zip -d extracted
+          test -f extracted/PrismPop_Prototype/settings.gradle.kts
+          echo "PROJECT_DIR=$GITHUB_WORKSPACE/extracted/PrismPop_Prototype" >> "$GITHUB_ENV"
           ls -la extracted/PrismPop_Prototype
 
       - name: Set up JDK 17
@@ -34,13 +34,22 @@ jobs:
 
       - name: Configure Android SDK
         run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Accept licenses and install Android SDK
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "Could not locate Android sdkmanager under $ANDROID_HOME/cmdline-tools"
+            exit 1
+          fi
+          echo "Using $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -54,6 +63,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Prism-Pop-Debug-APK
+          name: Prism-Pop-Debug-APK-v0.2.0
           path: extracted/PrismPop_Prototype/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
